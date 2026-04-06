@@ -1,0 +1,57 @@
+name: Daily Echovita Scraper
+
+on:
+  schedule:
+    # Runs at 2:00 AM IST daily (20:30 UTC the previous day)
+    - cron: '30 20 * * *'
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Chrome is often pre-installed on ubuntu-latest, but this ensures it's fresh and ready.
+      - name: Install Google Chrome
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y google-chrome-stable
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # Including the crucial libraries your script relies on based on your codebase
+          pip install undetected-chromedriver openpyxl selenium
+
+      - name: Run Scraper
+        run: python Echovita_Family_Links_Tool_V1.py
+
+      - name: Upload Output Data
+        uses: actions/upload-artifact@v4
+        with:
+          name: Echovita-Daily-Scraper-Results
+          path: Echovita_Family_Links_Tool_Output_*.xlsx
+          retention-days: 7
+
+      - name: Send Output via Email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          subject: "Automated Daily Echovita Scrape Delivery"
+          to: your_email_address@example.com
+          from: "Echovita Scraper Bot"
+          body: "The daily automated scraping job has finished! The timestamped Excel file is attached."
+          attachments: Echovita_Family_Links_Tool_Output_*.xlsx
