@@ -35,7 +35,7 @@ def get_chrome_major_version():
             where_out = subprocess.check_output(["where", "chrome"], text=True, stderr=subprocess.STDOUT)
             lines = where_out.splitlines()
         else:
-            # On Linux (GitHub Actions)
+            # Fallback for Linux or other OS
             where_out = subprocess.check_output(["which", "google-chrome"], text=True, stderr=subprocess.STDOUT)
             lines = [where_out.strip()]
 
@@ -220,15 +220,19 @@ def create_driver():
     options.add_argument("--disable-background-timer-throttling")
     options.add_argument("--disable-backgrounding-occluded-windows")
     options.add_argument("--disable-renderer-backgrounding")
-    options.add_argument("--disable-features=CalculateNativeWinOcclusion")
-
-    # Common headless arguments for GitHub Actions (Ubuntu)
-    options.add_argument("--headless=new")
+    # Use standard window size
+    options.add_argument("--window-size=1920,1080")
+    
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
-    options.add_argument("--window-size=1920,1080")
+    
+    # Bypassing the profile picker screens
+    options.add_argument("--no-first-run")
+    options.add_argument("--no-default-browser-check")
+    options.add_argument("--disable-search-engine-choice-screen")
 
-    driver = uc.Chrome(options=options, version_main=chrome_major, headless=True)
+    # Visible window for maximum reliability on Windows
+    driver = uc.Chrome(options=options, version_main=chrome_major, headless=False)
     driver.set_page_load_timeout(60)
     return driver
 
@@ -243,15 +247,27 @@ def handle_captcha_if_present(driver):
     while True:
         body_text = get_body_text(driver)
         if CAPTCHA_TEXT in body_text:
-            print("Captcha Detected. Waiting for it to be solved... (Checking again in 10s)")
-            time.sleep(10)
+            print("Security Check (Captcha) detected. Waiting to bypass... (Checking again in 5s)")
+            time.sleep(5)
             continue
         break
 
 
 def open_url(driver, url, expect_text=None, timeout=60):
+    import random
+    # Add a human-like delay before navigation
+    wait_time = random.uniform(2, 5)
+    print(f"Waiting {wait_time:.1f}s before navigation (anti-detection)...")
+    time.sleep(wait_time)
+    
+    print(f"Opening URL: {url}")
     driver.get(url)
-    time.sleep(3)
+    
+    # Wait for initial load
+    wait_after = random.uniform(3, 6)
+    print(f"Loading page... (Waiting {wait_after:.1f}s)")
+    time.sleep(wait_after)
+    
     handle_captcha_if_present(driver)
 
     if expect_text:
