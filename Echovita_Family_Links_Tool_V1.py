@@ -36,8 +36,14 @@ def get_chrome_major_version():
             lines = where_out.splitlines()
         else:
             # Fallback for Linux or other OS
-            where_out = subprocess.check_output(["which", "google-chrome"], text=True, stderr=subprocess.STDOUT)
-            lines = [where_out.strip()]
+            lines = []
+            for cmd in ["google-chrome", "chromium-browser", "chromium", "google-chrome-stable"]:
+                try:
+                    where_out = subprocess.check_output(["which", cmd], text=True, stderr=subprocess.STDOUT)
+                    if where_out.strip():
+                        lines.append(where_out.strip())
+                except subprocess.CalledProcessError:
+                    pass
 
         for line in lines:
             chrome_path = line.strip()
@@ -922,6 +928,8 @@ def run():
         )
         print(f"ERROR: {str(e)}")
         show_error("Tool Error", err_text)
+        import sys
+        sys.exit(1)
 
     finally:
         try:
